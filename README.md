@@ -165,7 +165,8 @@ Now that your cloud backend is live, connect the controller to Wi-Fi from your p
 ├── README.md        # This operator handoff guide
 ├── SPEC.md          # Complete technical specification
 ├── cloud/           # Cloudflare Worker + SQLite Durable Object (TypeScript + Vitest)
-└── firmware/        # ESP-IDF v5.x firmware for Seeed Studio XIAO ESP32-C6 (C)
+├── firmware/        # ESP-IDF v5.x firmware for ESP32-C6 (C)
+└── hardware/        # KiCad 10 custom PCB project & JLCPCB manufacturing files (Gerbers, BOM, CPL)
 ```
 
 - **Cloud development & tests:** See `cloud/package.json` (`npm install && npm test`).
@@ -230,3 +231,31 @@ Connect the XIAO ESP32-C6 via USB-C and run `idf.py -p COMx monitor` from `firmw
 | **12 V Solenoid & Flyback** | 12 V Latch Solenoid + **D1** `1N4007` (or `1N5819`) | Coil between `VBAT+` and D4184 `OUT-`; `D1` cathode to `VBAT+`, anode to `OUT-` |
 | **Hall Rotation Sensor** | A3144 / 3144E Open-Collector Hall Switch (active LOW) | `VCC` → `3.3 V`; `GND` → `Q1` Collector; `OUT` → XIAO **`D9` (`GPIO20`)** (internal pull-up) |
 | **IR Break-Beam & Switch** | NPN IR Receiver + Emitter + **Q1** `2N2222` + **R3** `1 kΩ` | RX/TX `VCC` → `3.3 V`; RX/TX `GND` → `Q1` Collector; `Q1` Emitter → `GND`; `Q1` Base ← `R3` ← **`D5` (`GPIO23`)**; RX `OUT` → **`D8` (`GPIO19`)** (internal pull-up, active LOW) |
+
+---
+
+## Custom PCB
+
+Instead of hand-wiring modules, you can order the custom `84 × 32 mm` 2-layer PCB in [`hardware/`](hardware/) (KiCad 10 project + ready-to-upload JLCPCB manufacturing files). It integrates an **ESP32-C6-MINI-1U-H4** (u.FL external antenna), **TPS62933** ultra-low-Iq 3.31 V buck regulator, **USB-C** with ESD protection and automatic USB-priority power switching, onboard **AO3400A** solenoid and sensor-gating MOSFETs, and through-hole connectors for the 3S LiPo battery (Deans T-Plug), solenoid, Hall sensor, and IR break-beam pair.
+
+![QR-Activated Vending Controller Custom PCB](hardware/pcb-top.png)
+
+### Ordering from JLCPCB
+
+All manufacturing files are pre-generated in [`hardware/jlcpcb/`](hardware/jlcpcb/):
+
+1. Go to [JLCPCB](https://jlcpcb.com/) → **Order Now** and upload [`hardware/jlcpcb/qr-vending-controller-gerbers.zip`](hardware/jlcpcb/qr-vending-controller-gerbers.zip).
+2. Configure PCB options (for lowest-cost **Economic PCBA**):
+   - **Layers:** `2` · **Thickness:** `1.6 mm` · **Copper Weight:** `1 oz` · **Solder Mask:** `Green`
+   - **Surface Finish:** **`LeadFree HASL`** *(ENIG disables Economic PCBA)*
+3. Enable **PCB Assembly** → **Economic**, **Top Side**, and upload:
+   - **BOM:** [`hardware/jlcpcb/bom.csv`](hardware/jlcpcb/bom.csv)
+   - **CPL (Pick & Place):** [`hardware/jlcpcb/cpl.csv`](hardware/jlcpcb/cpl.csv)
+4. Review the BOM:
+   - All resistors, ceramic capacitors, diodes, LED, MOSFETs, tactile switches, and the USB LDO (`U3`) use **JLCPCB Basic** parts.
+   - *(Optional cost savings)* Since `J1` (Deans T-Plug) is already hand-soldered, you can uncheck the four through-hole connectors **`J3`–`J6`** in the BOM and hand-solder them yourself to save extended-part and THT assembly fees.
+5. **Verify the 2D/3D placement preview before ordering:**
+   - Check **`D1`** and **`D2`** (`SS34` diodes) — rotate them **180°** if needed so the **cathode (`−`) band** faces **up** (matching the white silkscreen band on the PCB).
+   - Confirm pin-1 dots on `U1`–`U4` and `Q1`–`Q3`, polarity on `C14`/`D3`, and wire-entry orientation on `J3`.
+6. After receiving the assembled boards, hand-solder a **Deans Ultra T-Plug** into `J1` (plus `J3`–`J6` if unchecked above), attach a `2.4 GHz` u.FL antenna to `U4`, and flash the firmware via USB-C.
+

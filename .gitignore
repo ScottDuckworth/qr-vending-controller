@@ -10,6 +10,13 @@ firmware/dependencies.lock
 firmware/sdkconfig
 firmware/sdkconfig.old
 
+# Hardware (KiCad)
+hardware/*-backups/
+hardware/*.kicad_prl
+hardware/*.lck
+hardware/_autosave-*
+hardware/fp-info-cache
+
 # OS / Editor
 .DS_Store
 Thumbs.db
